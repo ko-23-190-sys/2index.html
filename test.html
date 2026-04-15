@@ -1,1 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Шифровальщик / Cipher Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Unbounded:wght@400;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --card: #161a22;
+    --border: #2a2f3d;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --text: #e2e8f0;
+    --muted: #6b7280;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 
+  header { text-align: center; margin-bottom: 2.5rem; }
+  .logo {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.4rem;
+  }
+  .subtitle { font-size: 0.85rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .cipher-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .tab-btn {
+    flex: 1; min-width: 120px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--border); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(124,58,237,0.15));
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media(max-width:700px){ .main-grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+  .panel-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+  textarea {
+    width: 100%; height: 160px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0.75rem;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .options-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;
+  }
+  .opt-group { display: flex; flex-direction: column; gap: 4px; }
+  .opt-label { font-size: 0.75rem; color: var(--muted); font-family: 'Share Tech Mono', monospace; letter-spacing: 0.06em; }
+  input[type=text], input[type=number], select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.88rem;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 100px;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface); }
+
+  .lang-toggle {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px;
+  }
+  .lang-btn {
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-btn.active { background: var(--accent); color: #000; font-weight: 600; }
+
+  .action-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.04em;
+  }
+  .btn-encrypt {
+    background: rgba(0,229,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-encrypt:hover { background: rgba(0,229,255,0.22); }
+  .btn-decrypt {
+    background: rgba(124,58,237,0.12);
+    border-color: var(--accent2);
+    color: #a78bfa;
+  }
+  .btn-decrypt:hover { background: rgba(124,58,237,0.22); }
+  .btn-swap {
+    background: rgba(16,185,129,0.1);
+    border-color: var(--accent3);
+    color: var(--accent3);
+  }
+  .btn-swap:hover { background: rgba(16,185,129,0.2); }
+  .btn-clear {
+    background: rgba(239,68,68,0.08);
+    border-color: rgba(239,68,68,0.4);
+    color: var(--danger);
+  }
+  .btn-clear:hover { background: rgba(239,68,68,0.16); }
+  .btn-copy {
+    background: rgba(245,158,11,0.08);
+    border-color: rgba(245,158,11,0.4);
+    color: var(--warn);
+  }
+  .btn-copy:hover { background: rgba(245,158,11,0.16); }
+
+  .info-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+  .info-box strong { color: var(--text); }
+
+  .status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+  .status.ok { background: rgba(16,185,129,0.12); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+  .status.err { background: rgba(239,68,68,0.12); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+
+  .opt-hidden { display: none !important; }
+
+  .copy-toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--accent3); color: #000;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 8px 20px; border-radius: 8px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 100;
+  }
+  .copy-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="container">
+  <header>
+    <div class="logo">⬡ CIPHER TOOL · ШИФРОВАЛЬЩИК</div>
+    <div class="subtitle">7 классических шифров · EN / RU</div>
+  </header>
+
+  <div class="cipher-tabs" id="cipherTabs">
+    <button class="tab-btn active" data-cipher="caesar">01 · Цезарь</button>
+    <button class="tab-btn" data-cipher="vigenere">02 · Виженер</button>
+    <button class="tab-btn" data-cipher="bacon">03 · Бэкон</button>
+    <button class="tab-btn" data-cipher="atbash">04 · Атбаш</button>
+    <button class="tab-btn" data-cipher="gronsfeld">05 · Гронсфельд</button>
+    <button class="tab-btn" data-cipher="polybius">06 · Полибий</button>
+    <button class="tab-btn" data-cipher="playfair">07 · Плейфер</button>
+  </div>
+
+  <div class="info-box" id="cipherInfo"></div>
+
+  <div class="options-bar" id="optionsBar">
+    <div class="opt-group">
+      <span class="opt-label">Язык / Language</span>
+      <div class="lang-toggle">
+        <button class="lang-btn active" data-lang="ru">RU</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+    <div class="opt-group" id="opt-shift">
+      <span class="opt-label">Сдвиг / Shift</span>
+      <input type="number" id="shiftVal" value="3" min="1" max="99" style="width:80px">
+    </div>
+    <div class="opt-group opt-hidden" id="opt-key">
+      <span class="opt-label">Ключ / Key</span>
+      <input type="text" id="keyVal" value="КЛЮЧ" style="width:160px">
+    </div>
+    <div class="opt-group opt-hidden" id="opt-numkey">
+      <span class="opt-label">Числовой ключ / Numeric Key</span>
+      <input type="text" id="numKeyVal" value="31415" placeholder="напр. 31415" style="width:140px">
+    </div>
+    <div class="opt-group opt-hidden" id="opt-pfkey">
+      <span class="opt-label">Ключевое слово Playfair</span>
+      <input type="text" id="pfKeyVal" value="KEYWORD" style="width:160px">
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-label">↳ Входной текст / Input</div>
+      <textarea id="inputText" placeholder="Введите текст / Enter text..."></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-label">↳ Результат / Output</div>
+      <textarea id="outputText" placeholder="Результат появится здесь..." readonly></textarea>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-encrypt" id="btnEncrypt">▶ ЗАШИФРОВАТЬ</button>
+    <button class="btn btn-decrypt" id="btnDecrypt">◀ ДЕШИФРОВАТЬ</button>
+    <button class="btn btn-swap" id="btnSwap">⇄ SWAP</button>
+    <button class="btn btn-copy" id="btnCopy">⎘ КОПИРОВАТЬ</button>
+    <button class="btn btn-clear" id="btnClear">✕ ОЧИСТИТЬ</button>
+    <span class="status ok" id="statusMsg">Готово</span>
+  </div>
+</div>
+<div class="copy-toast" id="copyToast">Скопировано!</div>
+
+<script>
+const RU_ALPHA = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+const EN_ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+const CIPHER_INFO = {
+  caesar: {
+    ru: '<strong>Шифр Цезаря</strong> — сдвиг каждой буквы на фиксированное число позиций в алфавите. Параметр: <strong>Сдвиг</strong>.',
+    en: '<strong>Caesar Cipher</strong> — shifts each letter by a fixed number of positions in the alphabet. Parameter: <strong>Shift</strong>.'
+  },
+  vigenere: {
+    ru: '<strong>Шифр Виженера</strong> — полиалфавитный шифр. Каждая буква сдвигается на величину, определяемую буквой ключевого слова. Параметр: <strong>Ключ</strong> (буквы).',
+    en: '<strong>Vigenère Cipher</strong> — polyalphabetic substitution. Each letter is shifted by the corresponding key letter. Parameter: <strong>Key</strong> (letters).'
+  },
+  bacon: {
+    ru: '<strong>Шифр Бэкона</strong> — каждая буква кодируется пятибитным кодом из A и B (или 0 и 1). Язык влияет на алфавит.',
+    en: '<strong>Bacon\'s Cipher</strong> — each letter is encoded as a 5-character binary string using A and B. Language affects the alphabet.'
+  },
+  atbash: {
+    ru: '<strong>Шифр Атбаша</strong> — замена каждой буквы зеркальной буквой алфавита (первая ↔ последняя). Ключ не нужен.',
+    en: '<strong>Atbash Cipher</strong> — each letter is replaced by its mirror in the alphabet (first ↔ last). No key needed.'
+  },
+  gronsfeld: {
+    ru: '<strong>Шифр Гронсфельда</strong> — как Виженер, но ключ — последовательность цифр (0–9). Параметр: <strong>Числовой ключ</strong>.',
+    en: '<strong>Gronsfeld Cipher</strong> — like Vigenère, but the key is a sequence of digits (0–9). Parameter: <strong>Numeric Key</strong>.'
+  },
+  polybius: {
+    ru: '<strong>Квадрат Полибия</strong> — каждая буква заменяется парой цифр (строка, столбец) в матрице 6×6 (RU) или 5×5 (EN). При дешифровании введите пары цифр.',
+    en: '<strong>Polybius Square</strong> — each letter is replaced by a pair of digits (row, column) in a 5×5 (EN) or 6×6 (RU) grid. For decryption, enter digit pairs.'
+  },
+  playfair: {
+    ru: '<strong>Шифр Плейфера</strong> — биграммный шифр на матрице 5×5 (EN, без J) или 6×6 (RU). Параметр: <strong>Ключевое слово</strong>.',
+    en: '<strong>Playfair Cipher</strong> — digraph cipher on a 5×5 (EN, no J) or 6×6 (RU) grid. Parameter: <strong>Keyword</strong>.'
+  }
+};
+
+let currentCipher = 'caesar';
+let currentLang = 'ru';
+
+function getAlpha() { return currentLang === 'ru' ? RU_ALPHA : EN_ALPHA; }
+
+function setStatus(msg, isErr=false) {
+  const s = document.getElementById('statusMsg');
+  s.textContent = msg;
+  s.className = 'status ' + (isErr ? 'err' : 'ok');
+}
+
+function updateInfo() {
+  document.getElementById('cipherInfo').innerHTML = CIPHER_INFO[currentCipher][currentLang];
+}
+
+function updateOptions() {
+  const c = currentCipher;
+  document.getElementById('opt-shift').classList.toggle('opt-hidden', !['caesar'].includes(c));
+  document.getElementById('opt-key').classList.toggle('opt-hidden', !['vigenere'].includes(c));
+  document.getElementById('opt-numkey').classList.toggle('opt-hidden', !['gronsfeld'].includes(c));
+  document.getElementById('opt-pfkey').classList.toggle('opt-hidden', !['playfair'].includes(c));
+  updateKeyPlaceholder();
+}
+
+function updateKeyPlaceholder() {
+  const k = document.getElementById('keyVal');
+  if (currentLang === 'ru') { k.value = 'КЛЮЧ'; k.placeholder = 'Ключ (буквы)'; }
+  else { k.value = 'KEY'; k.placeholder = 'Key (letters)'; }
+  const pf = document.getElementById('pfKeyVal');
+  if (currentLang === 'ru') { pf.value = 'КЛЮЧСЛОВО'; }
+  else { pf.value = 'KEYWORD'; }
+}
+
+// ─── Caesar ───────────────────────────────────────────────
+function caesarCipher(text, shift, encrypt) {
+  const alpha = getAlpha();
+  const n = alpha.length;
+  shift = ((shift % n) + n) % n;
+  if (!encrypt) shift = n - shift;
+  return text.toUpperCase().split('').map(ch => {
+    const i = alpha.indexOf(ch);
+    if (i === -1) return ch;
+    return alpha[(i + shift) % n];
+  }).join('');
+}
+
+// ─── Vigenere ─────────────────────────────────────────────
+function vigenereCipher(text, key, encrypt) {
+  const alpha = getAlpha();
+  const n = alpha.length;
+  key = key.toUpperCase().split('').filter(c => alpha.includes(c));
+  if (!key.length) { setStatus('Ключ пуст!', true); return text; }
+  let ki = 0;
+  return text.toUpperCase().split('').map(ch => {
+    const i = alpha.indexOf(ch);
+    if (i === -1) return ch;
+    const k = alpha.indexOf(key[ki % key.length]);
+    ki++;
+    if (encrypt) return alpha[(i + k) % n];
+    return alpha[(i - k + n) % n];
+  }).join('');
+}
+
+// ─── Bacon ────────────────────────────────────────────────
+function baconCipher(text, encrypt) {
+  const alpha = getAlpha();
+  if (encrypt) {
+    return text.toUpperCase().split('').map(ch => {
+      const i = alpha.indexOf(ch);
+      if (i === -1) return ch === ' ' ? ' / ' : ch;
+      return i.toString(2).padStart(5, '0').replace(/0/g, 'A').replace(/1/g, 'B');
+    }).join(' ');
+  } else {
+    const clean = text.toUpperCase().replace(/\//g, ' ').trim();
+    const tokens = clean.split(/\s+/);
+    let result = '';
+    let i = 0;
+    while (i < tokens.length) {
+      const t = tokens[i];
+      if (/^[AB]{5}$/.test(t)) {
+        const num = parseInt(t.replace(/A/g, '0').replace(/B/g, '1'), 2);
+        result += num < alpha.length ? alpha[num] : '?';
+      } else if (t === '') {
+        result += ' ';
+      }
+      i++;
+    }
+    return result;
+  }
+}
+
+// ─── Atbash ───────────────────────────────────────────────
+function atbashCipher(text) {
+  const alpha = getAlpha();
+  const n = alpha.length;
+  return text.toUpperCase().split('').map(ch => {
+    const i = alpha.indexOf(ch);
+    if (i === -1) return ch;
+    return alpha[n - 1 - i];
+  }).join('');
+}
+
+// ─── Gronsfeld ────────────────────────────────────────────
+function gronsfeldCipher(text, key, encrypt) {
+  const alpha = getAlpha();
+  const n = alpha.length;
+  const digits = key.replace(/\D/g, '');
+  if (!digits) { setStatus('Числовой ключ пуст!', true); return text; }
+  let ki = 0;
+  return text.toUpperCase().split('').map(ch => {
+    const i = alpha.indexOf(ch);
+    if (i === -1) return ch;
+    const k = parseInt(digits[ki % digits.length]);
+    ki++;
+    if (encrypt) return alpha[(i + k) % n];
+    return alpha[(i - k + n) % n];
+  }).join('');
+}
+
+// ─── Polybius ─────────────────────────────────────────────
+function buildPolybiusSquare() {
+  if (currentLang === 'en') {
+    const sq = [];
+    const letters = 'ABCDEFGHIKLMNOPQRSTUVWXYZ'; // no J
+    for (let r = 0; r < 5; r++) { sq.push([]); for (let c = 0; c < 5; c++) sq[r].push(letters[r*5+c]); }
+    return { sq, rows: 5, cols: 5 };
+  } else {
+    const sq = [];
+    const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'; // 33 -> pad to 36
+    const padded = letters + 'ЙЮЯ'.slice(0, 36 - letters.length > 0 ? 36 - letters.length : 0);
+    const use = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЫЬЭЮЯ'; // 31 unique + 5 fill = 6x6=36
+    const filled = (use + '     ').slice(0, 36);
+    for (let r = 0; r < 6; r++) { sq.push([]); for (let c = 0; c < 6; c++) sq[r].push(filled[r*6+c] || '?'); }
+    return { sq, rows: 6, cols: 6 };
+  }
+}
+
+function polybiusCipher(text, encrypt) {
+  const { sq, rows, cols } = buildPolybiusSquare();
+  if (encrypt) {
+    if (currentLang === 'en') {
+      return text.toUpperCase().replace(/J/g,'I').split('').map(ch => {
+        if (ch === ' ') return ' ';
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++)
+            if (sq[r][c] === ch) return (r+1)+''+(c+1);
+        return ch;
+      }).join('');
+    } else {
+      return text.toUpperCase().replace(/Ё/g,'Е').split('').map(ch => {
+        if (ch === ' ') return ' ';
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++)
+            if (sq[r][c] === ch) return (r+1)+''+(c+1);
+        return ch;
+      }).join('');
+    }
+  } else {
+    const pairs = text.replace(/\s/g,'').match(/.{1,2}/g) || [];
+    return pairs.map(p => {
+      if (/^\d{2}$/.test(p)) {
+        const r = parseInt(p[0])-1, c = parseInt(p[1])-1;
+        if (r >= 0 && r < rows && c >= 0 && c < cols) return sq[r][c];
+      }
+      return p;
+    }).join('');
+  }
+}
+
+// ─── Playfair ─────────────────────────────────────────────
+function buildPlayfairMatrix(keyword) {
+  const isRu = currentLang === 'ru';
+  let alpha, sz;
+  if (isRu) { alpha = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЫЬЭЮЯ'; sz = 6; }
+  else { alpha = 'ABCDEFGHIKLMNOPQRSTUVWXYZ'; sz = 5; }
+  keyword = keyword.toUpperCase();
+  if (!isRu) keyword = keyword.replace(/J/g,'I');
+  let seen = [], mat = [];
+  for (const ch of keyword + alpha) {
+    if (alpha.includes(ch) && !seen.includes(ch)) seen.push(ch);
+  }
+  for (let i = 0; i < sz; i++) mat.push(seen.slice(i*sz, i*sz+sz));
+  return { mat, sz };
+}
+
+function playfairPos(mat, sz, ch) {
+  for (let r = 0; r < sz; r++)
+    for (let c = 0; c < sz; c++)
+      if (mat[r][c] === ch) return [r, c];
+  return [-1, -1];
+}
+
+function playfairCipher(text, keyword, encrypt) {
+  const isRu = currentLang === 'ru';
+  const { mat, sz } = buildPlayfairMatrix(keyword);
+  let upper = text.toUpperCase();
+  if (!isRu) { upper = upper.replace(/J/g,'I'); }
+  else { upper = upper.replace(/Ё/g,'Е'); }
+  let letters = upper.split('').filter(c => mat.flat().includes(c));
+  // Insert fillers
+  const filler = isRu ? 'Х' : 'X';
+  let prep = [];
+  let i = 0;
+  while (i < letters.length) {
+    prep.push(letters[i]);
+    if (i+1 < letters.length) {
+      if (letters[i] === letters[i+1]) { prep.push(filler); }
+      else { prep.push(letters[i+1]); i++; }
+    }
+    i++;
+  }
+  if (prep.length % 2 !== 0) prep.push(filler);
+  const d = encrypt ? 1 : -1;
+  let result = '';
+  for (let j = 0; j < prep.length; j += 2) {
+    const [r1,c1] = playfairPos(mat, sz, prep[j]);
+    const [r2,c2] = playfairPos(mat, sz, prep[j+1]);
+    if (r1 === r2) {
+      result += mat[r1][(c1+d+sz)%sz] + mat[r2][(c2+d+sz)%sz];
+    } else if (c1 === c2) {
+      result += mat[(r1+d+sz)%sz][c1] + mat[(r2+d+sz)%sz][c2];
+    } else {
+      result += mat[r1][c2] + mat[r2][c1];
+    }
+  }
+  return result;
+}
+
+// ─── Run cipher ───────────────────────────────────────────
+function run(encrypt) {
+  const input = document.getElementById('inputText').value;
+  if (!input.trim()) { setStatus('Нет текста!', true); return; }
+  let result = '';
+  try {
+    switch(currentCipher) {
+      case 'caesar':
+        result = caesarCipher(input, parseInt(document.getElementById('shiftVal').value)||3, encrypt);
+        break;
+      case 'vigenere':
+        result = vigenereCipher(input, document.getElementById('keyVal').value, encrypt);
+        break;
+      case 'bacon':
+        result = baconCipher(input, encrypt);
+        break;
+      case 'atbash':
+        result = atbashCipher(input);
+        break;
+      case 'gronsfeld':
+        result = gronsfeldCipher(input, document.getElementById('numKeyVal').value, encrypt);
+        break;
+      case 'polybius':
+        result = polybiusCipher(input, encrypt);
+        break;
+      case 'playfair':
+        result = playfairCipher(input, document.getElementById('pfKeyVal').value, encrypt);
+        break;
+    }
+    document.getElementById('outputText').value = result;
+    setStatus(encrypt ? '✓ Зашифровано' : '✓ Дешифровано');
+  } catch(e) {
+    setStatus('Ошибка: ' + e.message, true);
+  }
+}
+
+// ─── Events ───────────────────────────────────────────────
+document.getElementById('cipherTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCipher = btn.dataset.cipher;
+  updateInfo(); updateOptions();
+  document.getElementById('outputText').value = '';
+  setStatus('Готово');
+});
+
+document.getElementById('optionsBar').addEventListener('click', e => {
+  const btn = e.target.closest('.lang-btn');
+  if (!btn) return;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentLang = btn.dataset.lang;
+  updateKeyPlaceholder(); updateInfo();
+  document.getElementById('outputText').value = '';
+});
+
+document.getElementById('btnEncrypt').onclick = () => run(true);
+document.getElementById('btnDecrypt').onclick = () => run(false);
+
+document.getElementById('btnSwap').onclick = () => {
+  const a = document.getElementById('inputText').value;
+  const b = document.getElementById('outputText').value;
+  document.getElementById('inputText').value = b;
+  document.getElementById('outputText').value = a;
+};
+
+document.getElementById('btnClear').onclick = () => {
+  document.getElementById('inputText').value = '';
+  document.getElementById('outputText').value = '';
+  setStatus('Очищено');
+};
+
+document.getElementById('btnCopy').onclick = () => {
+  const out = document.getElementById('outputText').value;
+  if (!out) { setStatus('Нечего копировать!', true); return; }
+  navigator.clipboard.writeText(out).then(() => {
+    const t = document.getElementById('copyToast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  });
+};
+
+// Init
+updateInfo(); updateOptions();
+</script>
+</body>
+</html>
